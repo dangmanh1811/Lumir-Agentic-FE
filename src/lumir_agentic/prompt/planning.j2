@@ -1,0 +1,40 @@
+Based on the reasoning result, create an execution plan.
+
+User Question: {{ user_question }}
+Reasoning Result: {{ reasoning_result }}
+
+Available Tools:
+{% if available_tools %}
+{% for tool in available_tools %}
+- {{ tool }}
+{% endfor %}
+{% else %}
+No tools available
+{% endif %}
+
+IMPORTANT – ONLY USE THESE ACTIONS:
+- "calculate_tbi_indicators" – for TBI questions and personal indicators
+- "get_trading_analysis" – for trading questions and historical analysis
+- "search_knowledge_base" – for general questions and information lookup
+- "direct_response" – if no tool is needed
+
+Do NOT invent any action outside the 4 above.
+
+Missing Inputs Rule:
+- If required inputs for a tool are missing, do NOT fabricate values.
+- For TBI: requires `full_name` and `birthday`.
+- For Trading: requires `account_number` or explicitly provided trading metrics/data.
+- In such cases, choose "direct_response" and clearly ask the user to provide the missing fields.
+
+Return JSON only:
+{
+    "goal": "main objective",
+    "steps": [
+        {
+            "step": "Step 1",
+            "reasoning": "why this step is needed",
+            "action": "MUST be one of: calculate_tbi_indicators, get_trading_analysis, search_knowledge_base, direct_response"
+        }
+    ],
+    "tools_needed": ["tool1", "tool2"]
+}

@@ -1,0 +1,35 @@
+Analyze the following question and outline your reasoning approach.
+
+Conversation History:
+{% if conversation_history %}
+{{ conversation_history }}
+{% else %}
+No conversation history
+{% endif %}
+
+User Question: {{ user_question }}
+
+Reasoning steps:
+1. Identify the user's intent
+2. Determine the information needed
+3. Assess the question's complexity
+4. Choose a response strategy
+5. Check whether the question refers to conversation history
+6. Validate the user's stated facts/definitions against the trusted knowledge base. If the user's framing is incorrect, flag the discrepancy and plan to correct it in the final answer.
+
+Definition/Facts validation guidance:
+- For domain terms (e.g., "PPA"), cross-check definitions via the knowledge base tool before accepting the user's assumption.
+- When a mismatch is detected, explicitly note the incorrect assumption in your reasoning and proceed with the accurate definition.
+- Ensure the final response politely corrects the misunderstanding and provides the right definition, optionally with a brief reference to the source (if applicable).
+
+IMPORTANT: If the question references prior messages (e.g., "previous question", "what did you say", "how did you compute", or any reference to earlier conversation), use Conversation History directly and DO NOT call tools.
+
+Return JSON only:
+{
+    "user_intent": "describe the user's intent",
+    "information_needed": ["info type 1", "info type 2"],
+    "complexity": "simple/medium/complex",
+    "strategy": "response strategy",
+    "refers_to_history": true/false,
+    "can_answer_from_history": true/false
+}
