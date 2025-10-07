@@ -56,7 +56,7 @@ class CallAgentRequest(BaseModel):
     name: str = Field(..., description="User's full name")
     birthday: str = Field(..., description="User's birthday (dd/mm/yyyy format)")
     user_id: str = Field(..., description="Unique user identifier")
-    memory_session_id: str = Field(..., description="Session ID for conversation memory")
+    memory_session_id: Optional[str] = Field(..., description="Session ID for conversation memory (None to create new session)")
 
 class CallAgentResponse(BaseModel):
     response: str = Field(..., description="Agent's response")
@@ -193,6 +193,7 @@ async def call_agent(request: CallAgentRequest, background_tasks: BackgroundTask
                 request.user_id, 
                 request.memory_session_id
             )
+            session_id = request.memory_session_id
         else:
             # Create new session
             session_id = session_manager.start_session(request.user_id)
@@ -242,7 +243,9 @@ async def call_agent(request: CallAgentRequest, background_tasks: BackgroundTask
                     "user_name": request.name,
                     "birthday": request.birthday,
                     "tools_used": tools_used,
-                    "tool_results": tool_results
+                    "tool_results": tool_results,
+                    "session_id": session_id,
+                    "session_created": request.memory_session_id is None
                 }
                 
                 # Save conversation to session
@@ -253,7 +256,7 @@ async def call_agent(request: CallAgentRequest, background_tasks: BackgroundTask
                     tool_results=tool_results
                 )
                 
-                logger.system_info(f"Agent response generated for user {request.user_id}, session {request.memory_session_id}")
+                logger.system_info(f"Agent response generated for user {request.user_id}, session {session_id}")
                 
                 return agent_response, metadata
                 
@@ -267,7 +270,7 @@ async def call_agent(request: CallAgentRequest, background_tasks: BackgroundTask
         # Prepare response
         response = CallAgentResponse(
             response=agent_response,
-            session_id=request.memory_session_id,
+            session_id=session_id,
             user_id=request.user_id,
             timestamp=datetime.now().isoformat(),
             metadata=metadata

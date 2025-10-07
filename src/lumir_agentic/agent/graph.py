@@ -212,9 +212,6 @@ class LumirAgent:
                 return {"account_number": user_profile.get("account_number")}
             return {}
         elif step.action == "calculate_tbi_indicators":
-            print(f"DEBUG - TBI check: user_profile={user_profile}")
-            print(f"DEBUG - full_name={user_profile.get('full_name') if user_profile else None}")
-            print(f"DEBUG - birthday={user_profile.get('birthday') if user_profile else None}")
             if user_profile and user_profile.get("full_name") and user_profile.get("birthday"):
                 return {"full_name": user_profile.get("full_name"), "birthday": user_profile.get("birthday")}
             return {}
@@ -258,11 +255,6 @@ class LumirAgent:
     def run(self, user_question: str, conversation_history: str = "", user_profile: Dict[str, Any] = None) -> str:
         """Main execution method for the orchestrating agent"""
         logger.agent_start("Lumir Agent processing")
-        
-        # DEBUG: Print user_profile
-        print(f"DEBUG - User profile received: {user_profile}")
-        
-        self.last_tools_used = []
         self.last_tool_results = []
         
         try:
