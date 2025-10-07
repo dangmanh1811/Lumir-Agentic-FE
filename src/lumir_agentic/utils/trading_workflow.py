@@ -310,7 +310,7 @@ async def analyze_trading(request: TradingRequest):
 if __name__ == "__main__":
     import uvicorn
     host = os.getenv("SERVER_HOST", "0.0.0.0")
-    port = int(os.getenv("SERVER_PORT", "8080"))
+    port = int(os.getenv("SERVER_PORT"))
     uvicorn.run(app, host=host, port=port)
 
 

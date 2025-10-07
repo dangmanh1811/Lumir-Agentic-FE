@@ -41,11 +41,11 @@ class LumirAgent:
         self.last_tools_used = []
         self.last_tool_results = []
 
-    def reasoning_step(self, user_question: str, conversation_history: str = "") -> Dict[str, Any]:
+    def reasoning_step(self, user_question: str, conversation_history: str = "", user_profile: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Perform reasoning about the user question"""
         logger.reasoning_start()
         
-        prompt = reasoning_prompt(user_question, conversation_history)
+        prompt = reasoning_prompt(user_question, conversation_history, user_profile)
         messages = [SystemMessage(content=prompt)]
         
         try:
@@ -57,11 +57,11 @@ class LumirAgent:
             logger.error(f"[REASONING] Lỗi: {str(e)}")
             raise Exception(f"Reasoning failed: {str(e)}")
 
-    def planning_step(self, user_question: str, reasoning_result: Dict[str, Any]) -> Plan:
+    def planning_step(self, user_question: str, reasoning_result: Dict[str, Any], user_profile: Optional[Dict[str, Any]] = None) -> Plan:
         """Create execution plan based on reasoning"""
         logger.planning_start()
         
-        prompt = planning_prompt(user_question, str(reasoning_result), self.tool_descriptions)
+        prompt = planning_prompt(user_question, str(reasoning_result), self.tool_descriptions, user_profile)
         messages = [SystemMessage(content=prompt)]
         
         try:
@@ -212,6 +212,9 @@ class LumirAgent:
                 return {"account_number": user_profile.get("account_number")}
             return {}
         elif step.action == "calculate_tbi_indicators":
+            print(f"DEBUG - TBI check: user_profile={user_profile}")
+            print(f"DEBUG - full_name={user_profile.get('full_name') if user_profile else None}")
+            print(f"DEBUG - birthday={user_profile.get('birthday') if user_profile else None}")
             if user_profile and user_profile.get("full_name") and user_profile.get("birthday"):
                 return {"full_name": user_profile.get("full_name"), "birthday": user_profile.get("birthday")}
             return {}
@@ -256,15 +259,18 @@ class LumirAgent:
         """Main execution method for the orchestrating agent"""
         logger.agent_start("Lumir Agent processing")
         
+        # DEBUG: Print user_profile
+        print(f"DEBUG - User profile received: {user_profile}")
+        
         self.last_tools_used = []
         self.last_tool_results = []
         
         try:
             # Step 1: Reasoning
-            reasoning_result = self.reasoning_step(user_question, conversation_history)
+            reasoning_result = self.reasoning_step(user_question, conversation_history, user_profile)
             
             # Step 2: Planning
-            plan = self.planning_step(user_question, reasoning_result)
+            plan = self.planning_step(user_question, reasoning_result, user_profile)
             
             # Step 3: Tool Execution
             tool_calls = self.execute_plan(plan, user_question, user_profile)

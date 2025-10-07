@@ -54,7 +54,7 @@ class CallAgentRequest(BaseModel):
     account_number: str = Field(..., description="User's account number")
     language: str = Field(default="vi", description="Response language (vi/en)")
     name: str = Field(..., description="User's full name")
-    birthday: str = Field(..., description="User's birthday (YYYY-MM-DD format)")
+    birthday: str = Field(..., description="User's birthday (dd/mm/yyyy format)")
     user_id: str = Field(..., description="Unique user identifier")
     memory_session_id: str = Field(..., description="Session ID for conversation memory")
 
@@ -319,4 +319,4 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8009)

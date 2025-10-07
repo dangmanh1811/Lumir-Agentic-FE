@@ -11,22 +11,24 @@ def lumir_orchestrator_prompt(user_question: str, conversation_history: str = ""
     )
 
 
-def reasoning_prompt(user_question: str, conversation_history: str = "") -> str:
+def reasoning_prompt(user_question: str, conversation_history: str = "", user_profile: dict = None) -> str:
     """Prompt for reasoning step"""
     return render_prompt(
         "reasoning",
         user_question=user_question,
-        conversation_history=conversation_history
+        conversation_history=conversation_history,
+        user_profile=user_profile
     )
 
 
-def planning_prompt(user_question: str, reasoning_result: str, available_tools: list) -> str:
+def planning_prompt(user_question: str, reasoning_result: str, available_tools: list, user_profile: dict = None) -> str:
     """Prompt for planning step"""
     return render_prompt(
         "planning",
         user_question=user_question,
         reasoning_result=reasoning_result,
-        available_tools=available_tools
+        available_tools=available_tools,
+        user_profile=user_profile
     )
 
 
