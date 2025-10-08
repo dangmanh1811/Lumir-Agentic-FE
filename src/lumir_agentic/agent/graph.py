@@ -45,6 +45,7 @@ class LumirAgent:
         """Perform reasoning about the user question"""
         logger.reasoning_start()
         
+        # Debug log for user_profile
         prompt = reasoning_prompt(user_question, conversation_history, user_profile)
         messages = [SystemMessage(content=prompt)]
         
@@ -218,8 +219,36 @@ class LumirAgent:
         else:
             return {}
 
+    async def generate_response_stream(self, user_question: str, conversation_history: str, 
+                                     tool_results: List[ToolCall], reasoning: str, language: str = "english", user_profile: Optional[Dict[str, Any]] = None):
+        """Generate streaming response"""
+        logger.response_start()
+        
+        try:
+            prompt = response_generation_prompt(
+                user_question=user_question,
+                conversation_history=conversation_history,
+                tool_results=tool_results,
+                reasoning=reasoning,
+                language=language,
+                user_profile=user_profile
+            )
+            
+            messages = [SystemMessage(content=prompt)]
+            
+            # Use streaming from LangChain
+            async for chunk in self.llm.astream(messages):
+                if chunk.content:
+                    yield {"type": "content", "content": chunk.content}
+            
+            logger.response_complete()
+            
+        except Exception as e:
+            logger.error(f"[RESPONSE] Streaming error: {str(e)}")
+            yield {"type": "error", "content": f"Lỗi tạo phản hồi: {str(e)}"}
+
     def generate_response(self, user_question: str, conversation_history: str, 
-                         tool_results: List[ToolCall], reasoning: str, language: str = "english") -> str:
+                         tool_results: List[ToolCall], reasoning: str, language: str = "english", user_profile: Optional[Dict[str, Any]] = None) -> str:
         """Generate final response based on all collected information"""
         logger.response_start()
         
@@ -239,7 +268,8 @@ class LumirAgent:
             conversation_history, 
             tool_results_text, 
             reasoning,
-            language
+            language,
+            user_profile
         )
         
         messages = [SystemMessage(content=prompt)]
@@ -290,7 +320,8 @@ class LumirAgent:
                 conversation_history, 
                 tool_calls, 
                 str(reasoning_result),
-                language=target_language
+                language=target_language,
+                user_profile=user_profile
             )
             
             logger.agent_complete("Lumir Agent processing")
@@ -299,3 +330,61 @@ class LumirAgent:
         except Exception as e:
             logger.error(f"[LUMIR] Lỗi: {str(e)}")
             return f"Xin lỗi, đã xảy ra lỗi: {str(e)}"
+
+    async def run_stream(self, user_question: str, conversation_history: str = "", user_profile: Dict[str, Any] = None):
+        """Streaming version of the main execution method"""
+        logger.agent_start("Lumir Agent streaming processing")
+        self.last_tool_results = []
+        
+        try:
+            # Yield status updates during processing
+            yield {"type": "status", "content": "🧠 Đang phân tích câu hỏi..."}
+            
+            # Step 1: Reasoning
+            reasoning_result = self.reasoning_step(user_question, conversation_history, user_profile)
+            yield {"type": "status", "content": "📋 Đang lập kế hoạch..."}
+            
+            # Step 2: Planning
+            plan = self.planning_step(user_question, reasoning_result, user_profile)
+            
+            # Step 3: Tool Execution
+            if plan.tools_needed:
+                yield {"type": "status", "content": f"🔧 Đang thực hiện {len(plan.tools_needed)} công cụ..."}
+            
+            tool_calls = self.execute_plan(plan, user_question, user_profile)
+            
+            # Track tools used
+            self.last_tools_used = [call.tool_name for call in tool_calls if call.success]
+            self.last_tool_results = [{"tool": call.tool_name, "result": call.result} for call in tool_calls if call.success]
+            
+            yield {"type": "status", "content": "✍️ Đang tạo phản hồi..."}
+            
+            # Step 4: Response Generation with streaming
+            # Determine response language
+            if not user_profile or "language" not in user_profile:
+                raise ValueError("User profile with language field is required")
+            
+            lang = user_profile["language"].strip().lower()
+            if lang in ["vi", "vn", "vietnamese", "tiếng việt"]:
+                target_language = "vietnamese"
+            elif lang in ["en", "english"]:
+                target_language = "english"
+            else:
+                raise ValueError(f"Unsupported language: {lang}")
+
+            # Stream the final response generation
+            async for chunk in self.generate_response_stream(
+                user_question, 
+                conversation_history, 
+                tool_calls, 
+                str(reasoning_result),
+                language=target_language,
+                user_profile=user_profile
+            ):
+                yield chunk
+            
+            logger.agent_complete("Lumir Agent streaming processing")
+            
+        except Exception as e:
+            logger.error(f"[LUMIR] Streaming error: {str(e)}")
+            yield {"type": "error", "content": f"Xin lỗi, đã xảy ra lỗi: {str(e)}"}

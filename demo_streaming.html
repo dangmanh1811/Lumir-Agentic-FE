@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumir Agent Streaming Demo</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .response-container {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            border-left: 4px solid #007bff;
+        }
+        .status {
+            color: #666;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        .content {
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .metadata {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e9ecef;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+        .error {
+            color: #dc3545;
+            background: #f8d7da;
+            border-color: #dc3545;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Lumir Agent Streaming Demo</h1>
+        
+        <form id="chatForm">
+            <div class="form-group">
+                <label for="question">Câu hỏi:</label>
+                <textarea id="question" rows="3" placeholder="Nhập câu hỏi của bạn...">Phân tích trading của tôi</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="name">Họ tên:</label>
+                <input type="text" id="name" value="Nguyễn Văn A">
+            </div>
+            
+            <div class="form-group">
+                <label for="account">Số tài khoản:</label>
+                <input type="text" id="account" value="123456789">
+            </div>
+            
+            <div class="form-group">
+                <label for="birthday">Ngày sinh (dd/mm/yyyy):</label>
+                <input type="text" id="birthday" value="01/01/1990">
+            </div>
+            
+            <div class="form-group">
+                <label for="language">Ngôn ngữ:</label>
+                <select id="language">
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            
+            <button type="submit" id="submitBtn">Gửi câu hỏi</button>
+        </form>
+        
+        <div id="response" class="response-container" style="display: none;">
+            <div id="status" class="status"></div>
+            <div id="content" class="content"></div>
+            <div id="metadata" class="metadata"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('chatForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const responseDiv = document.getElementById('response');
+        const statusDiv = document.getElementById('status');
+        const contentDiv = document.getElementById('content');
+        const metadataDiv = document.getElementById('metadata');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Disable form
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang xử lý...';
+            
+            // Clear previous response
+            responseDiv.style.display = 'block';
+            responseDiv.className = 'response-container';
+            statusDiv.textContent = '';
+            contentDiv.textContent = '';
+            metadataDiv.textContent = '';
+            
+            // Prepare request data
+            const requestData = {
+                user_question: document.getElementById('question').value,
+                account_number: document.getElementById('account').value,
+                language: document.getElementById('language').value,
+                name: document.getElementById('name').value,
+                birthday: document.getElementById('birthday').value,
+                user_id: 'demo_user_' + Date.now(),
+                memory_session_id: null
+            };
+            
+            try {
+                const response = await fetch('http://localhost:8009/api/v1/agent/call/stream', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                handleStreamData(data);
+                            } catch (e) {
+                                console.error('JSON parse error:', e);
+                            }
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                responseDiv.className = 'response-container error';
+                statusDiv.textContent = 'Lỗi kết nối: ' + error.message;
+            } finally {
+                // Re-enable form
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Gửi câu hỏi';
+            }
+        });
+        
+        function handleStreamData(data) {
+            switch (data.type) {
+                case 'metadata':
+                    console.log('Initial metadata:', data.data);
+                    break;
+                    
+                case 'status':
+                    statusDiv.textContent = data.content;
+                    break;
+                    
+                case 'content':
+                    contentDiv.textContent += data.content;
+                    break;
+                    
+                case 'final_metadata':
+                    metadataDiv.innerHTML = `
+                        <strong>Metadata:</strong><br>
+                        Session ID: ${data.data.session_id}<br>
+                        Tools used: ${data.data.tools_used.join(', ')}<br>
+                        Language: ${data.data.language}
+                    `;
+                    break;
+                    
+                case 'done':
+                    statusDiv.textContent = '✅ Hoàn thành!';
+                    break;
+                    
+                case 'error':
+                    responseDiv.className = 'response-container error';
+                    statusDiv.textContent = '❌ Lỗi: ' + data.content;
+                    break;
+                    
+                default:
+                    console.log('Unknown data type:', data);
+            }
+        }
+    </script>
+</body>
+</html>

@@ -2,6 +2,14 @@ Aggregate all information and craft the final answer in a trader-friendly tone.
 
 User Question: {{ user_question }}
 
+{% if user_profile %}
+User Profile:
+- Full Name: {{ user_profile.full_name }}
+- Birthday: {{ user_profile.birthday }}
+- Account Number: {{ user_profile.account_number }}
+- Language: {{ user_profile.language }}
+{% endif %}
+
 Conversation History:
 {% if conversation_history %}
 {{ conversation_history }}

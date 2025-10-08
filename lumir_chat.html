@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumir AI Chat</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f23;
+            --bg-secondary: #1a1a2e;
+            --bg-tertiary: #16213e;
+            --text-primary: #ffffff;
+            --text-secondary: #b4b4b4;
+            --accent: #10a37f;
+            --accent-hover: #0d8f6f;
+            --border: #2d2d2d;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f7f7f8;
+            --bg-tertiary: #ffffff;
+            --text-primary: #1f1f1f;
+            --text-secondary: #6b6b6b;
+            --border: #e5e5e5;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .new-chat-btn {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .new-chat-btn:hover {
+            background: var(--accent-hover);
+        }
+
+        .conversations {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .conversation-item {
+            padding: 12px 16px;
+            margin: 2px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            group: hover;
+        }
+
+        .conversation-item:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .conversation-item.active {
+            background: var(--bg-tertiary);
+        }
+
+        .conversation-title {
+            flex: 1;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .conversation-actions {
+            display: none;
+            gap: 4px;
+        }
+
+        .conversation-item:hover .conversation-actions {
+            display: flex;
+        }
+
+        .action-btn {
+            padding: 4px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .action-btn:hover {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px;
+            border-radius: 8px;
+            background: var(--bg-tertiary);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 500;
+        }
+
+        .user-details {
+            flex: 1;
+        }
+
+        .user-name {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .user-account {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Main Chat Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+        }
+
+        .chat-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .theme-toggle {
+            padding: 8px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .theme-toggle:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 24px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            margin-bottom: 24px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .user-message .message-avatar {
+            background: var(--accent);
+            color: white;
+        }
+
+        .ai-message .message-avatar {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .message-content {
+            flex: 1;
+            max-width: calc(100% - 48px);
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .message-author {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .message-text {
+            line-height: 1.6;
+            word-wrap: break-word;
+        }
+
+        .message-text pre {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            margin: 12px 0;
+        }
+
+        .message-text code {
+            background: var(--bg-secondary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 13px;
+        }
+
+        .message-text pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .message-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .message:hover .message-actions {
+            opacity: 1;
+        }
+
+        .message-action-btn {
+            padding: 4px 8px;
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        .message-action-btn:hover {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-style: italic;
+            margin-bottom: 16px;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-secondary);
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { opacity: 0.3; }
+            30% { opacity: 1; }
+        }
+
+        /* Input Area */
+        .input-container {
+            padding: 24px;
+            border-top: 1px solid var(--border);
+            background: var(--bg-primary);
+        }
+
+        .input-wrapper {
+            position: relative;
+            max-width: 768px;
+            margin: 0 auto;
+        }
+
+        .message-input {
+            width: 100%;
+            min-height: 52px;
+            max-height: 200px;
+            padding: 16px 60px 16px 16px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 16px;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .message-input:focus {
+            border-color: var(--accent);
+        }
+
+        .message-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .send-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 36px;
+            height: 36px;
+            border: none;
+            border-radius: 8px;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .send-btn:disabled {
+            background: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        .stop-btn {
+            background: var(--danger);
+        }
+
+        .stop-btn:hover {
+            background: #dc2626;
+        }
+
+        /* Settings Panel */
+        .settings-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            transition: right 0.3s ease;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .settings-panel.open {
+            right: 0;
+        }
+
+        .settings-header {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .settings-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .close-settings {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 4px;
+        }
+
+        .settings-content {
+            padding: 24px;
+        }
+
+        .setting-group {
+            margin-bottom: 24px;
+        }
+
+        .setting-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .setting-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .setting-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .setting-range {
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        .range-value {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -260px;
+                z-index: 999;
+                height: 100vh;
+            }
+
+            .sidebar.open {
+                transform: translateX(260px);
+            }
+
+            .main-content {
+                width: 100%;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+                background: none;
+                border: none;
+                color: var(--text-primary);
+                cursor: pointer;
+                padding: 8px;
+                border-radius: 4px;
+            }
+
+            .settings-panel {
+                width: 100%;
+                right: -100%;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-menu-btn {
+                display: none;
+            }
+        }
+
+        /* Loading states */
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--text-secondary);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+
+        .empty-state-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: var(--text-primary);
+        }
+
+        .empty-state-description {
+            font-size: 14px;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="app-container">
+        <!-- Sidebar -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <button class="new-chat-btn" onclick="createNewConversation()">
+                    <i class="fas fa-plus"></i> Cuộc trò chuyện mới
+                </button>
+            </div>
+            
+            <div class="conversations" id="conversations">
+                <!-- Conversations will be loaded here -->
+            </div>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <div class="user-details">
+                        <div class="user-name" id="userName">Nguyễn Văn A</div>
+                        <div class="user-account" id="userAccount">123456789</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="chat-title" id="chatTitle">Lumir AI Assistant</h1>
+                </div>
+                
+                <div class="header-actions">
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        <i class="fas fa-moon" id="themeIcon"></i>
+                    </button>
+                    <button class="theme-toggle" onclick="toggleSettings()">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="messages-container" id="messagesContainer">
+                <div class="empty-state" id="emptyState">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="empty-state-title">Chào mừng đến với Lumir AI</div>
+                    <div class="empty-state-description">
+                        Tôi là trợ lý AI của bạn. Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn bên dưới.
+                    </div>
+                </div>
+                
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div>
+                        <span>Lumir đang suy nghĩ để đưa câu trả lời tốt hơn</span>
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <textarea 
+                        class="message-input" 
+                        id="messageInput" 
+                        placeholder="Nhập tin nhắn của bạn..."
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane" id="sendIcon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <h2 class="settings-title">Cài đặt</h2>
+            <button class="close-settings" onclick="toggleSettings()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="settings-content">
+            <div class="setting-group">
+                <label class="setting-label" for="userNameSetting">Họ tên</label>
+                <input type="text" class="setting-input" id="userNameSetting" value="Nguyễn Văn A">
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label" for="accountNumberSetting">Số tài khoản</label>
+                <input type="text" class="setting-input" id="accountNumberSetting" value="123456789">
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label" for="birthdaySetting">Ngày sinh (dd/mm/yyyy)</label>
+                <input type="text" class="setting-input" id="birthdaySetting" value="01/01/1990">
+            </div>
+            
+            <div class="setting-group">
+                <label class="setting-label" for="languageSetting">Ngôn ngữ</label>
+                <select class="setting-input" id="languageSetting">
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+            
+            <div class="setting-group">
+                <button class="new-chat-btn" onclick="saveSettings()">
+                    <i class="fas fa-save"></i> Lưu cài đặt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentConversationId = null;
+        let currentSessionId = null;
+        let isStreaming = false;
+        let conversations = [];
+        let settings = {
+            userName: 'Nguyễn Văn A',
+            accountNumber: '123456789',
+            birthday: '01/01/1990',
+            language: 'vi'
+        };
+
+        // API Base URL
+        const API_BASE = 'http://localhost:8009/api/v1';
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            loadConversations();
+            updateUserInfo();
+        });
+
+        // Theme management
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('themeIcon');
+            
+            if (body.getAttribute('data-theme') === 'dark') {
+                body.setAttribute('data-theme', 'light');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Load saved theme
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            document.body.setAttribute('data-theme', savedTheme);
+            document.getElementById('themeIcon').className = savedTheme === 'dark' ? 'fas fa-moon' : 'fas fa-sun';
+        }
+
+        // Settings management
+        function toggleSettings() {
+            const panel = document.getElementById('settingsPanel');
+            panel.classList.toggle('open');
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('lumirSettings');
+            if (saved) {
+                settings = { ...settings, ...JSON.parse(saved) };
+                document.getElementById('userNameSetting').value = settings.userName;
+                document.getElementById('accountNumberSetting').value = settings.accountNumber;
+                document.getElementById('birthdaySetting').value = settings.birthday;
+                document.getElementById('languageSetting').value = settings.language;
+            }
+            loadTheme();
+        }
+
+        function saveSettings() {
+            settings.userName = document.getElementById('userNameSetting').value;
+            settings.accountNumber = document.getElementById('accountNumberSetting').value;
+            settings.birthday = document.getElementById('birthdaySetting').value;
+            settings.language = document.getElementById('languageSetting').value;
+            
+            localStorage.setItem('lumirSettings', JSON.stringify(settings));
+            updateUserInfo();
+            toggleSettings();
+            
+            // Show success message
+            showNotification('Cài đặt đã được lưu!', 'success');
+        }
+
+        function updateUserInfo() {
+            document.getElementById('userName').textContent = settings.userName;
+            document.getElementById('userAccount').textContent = settings.accountNumber;
+            document.getElementById('userAvatar').textContent = settings.userName.charAt(0).toUpperCase();
+        }
+
+        // Sidebar management
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // Conversation management
+        function createNewConversation() {
+            currentConversationId = 'conv_' + Date.now();
+            currentSessionId = null;
+            
+            const conversation = {
+                id: currentConversationId,
+                title: 'Cuộc trò chuyện mới',
+                messages: [],
+                createdAt: new Date().toISOString()
+            };
+            
+            conversations.unshift(conversation);
+            saveConversations();
+            renderConversations();
+            
+            // Clear messages and input field
+            clearMessages();
+            
+            // Clear input field
+            const messageInput = document.getElementById('messageInput');
+            if (messageInput) {
+                messageInput.value = '';
+                messageInput.style.height = 'auto'; // Reset textarea height
+            }
+            
+            selectConversation(currentConversationId);
+        }
+
+        function selectConversation(conversationId) {
+            currentConversationId = conversationId;
+            const conversation = conversations.find(c => c.id === conversationId);
+            
+            if (conversation) {
+                document.getElementById('chatTitle').textContent = conversation.title;
+                // Only render messages if there are any, otherwise keep current state
+                if (conversation.messages && conversation.messages.length > 0) {
+                    renderMessages(conversation.messages);
+                }
+                currentSessionId = conversation.sessionId || null;
+            }
+            
+            // Update active state
+            document.querySelectorAll('.conversation-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            document.querySelector(`[data-conversation-id="${conversationId}"]`)?.classList.add('active');
+        }
+
+        function deleteConversation(conversationId) {
+            if (confirm('Bạn có chắc muốn xóa cuộc trò chuyện này?')) {
+                conversations = conversations.filter(c => c.id !== conversationId);
+                saveConversations();
+                renderConversations();
+                
+                if (currentConversationId === conversationId) {
+                    if (conversations.length > 0) {
+                        selectConversation(conversations[0].id);
+                    } else {
+                        createNewConversation();
+                    }
+                }
+            }
+        }
+
+        function renameConversation(conversationId) {
+            const conversation = conversations.find(c => c.id === conversationId);
+            if (conversation) {
+                const newTitle = prompt('Nhập tên mới:', conversation.title);
+                if (newTitle && newTitle.trim()) {
+                    conversation.title = newTitle.trim();
+                    saveConversations();
+                    renderConversations();
+                    if (currentConversationId === conversationId) {
+                        document.getElementById('chatTitle').textContent = newTitle;
+                    }
+                }
+            }
+        }
+
+        function loadConversations() {
+            const saved = localStorage.getItem('lumirConversations');
+            if (saved) {
+                conversations = JSON.parse(saved);
+            }
+            
+            if (conversations.length === 0) {
+                createNewConversation();
+            } else {
+                renderConversations();
+                selectConversation(conversations[0].id);
+            }
+        }
+
+        function saveConversations() {
+            localStorage.setItem('lumirConversations', JSON.stringify(conversations));
+        }
+
+        function renderConversations() {
+            const container = document.getElementById('conversations');
+            container.innerHTML = '';
+            
+            conversations.forEach(conversation => {
+                const item = document.createElement('div');
+                item.className = 'conversation-item';
+                item.setAttribute('data-conversation-id', conversation.id);
+                item.onclick = () => selectConversation(conversation.id);
+                
+                item.innerHTML = `
+                    <div class="conversation-title">${conversation.title}</div>
+                    <div class="conversation-actions">
+                        <button class="action-btn" onclick="event.stopPropagation(); renameConversation('${conversation.id}')" title="Đổi tên">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="action-btn" onclick="event.stopPropagation(); deleteConversation('${conversation.id}')" title="Xóa">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                container.appendChild(item);
+            });
+        }
+
+        // Message management
+        function clearMessages() {
+            const container = document.getElementById('messagesContainer');
+            
+            // Remove all existing messages
+            const existingMessages = container.querySelectorAll('.message');
+            existingMessages.forEach(msg => msg.remove());
+            
+            // Set the container to show empty state
+            container.innerHTML = `
+                <div class="empty-state" id="emptyState" style="display: flex;">
+                    <div class="empty-state-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="empty-state-title">Chào mừng đến với Lumir AI</div>
+                    <div class="empty-state-description">
+                        Tôi là trợ lý AI của bạn. Hãy bắt đầu cuộc trò chuyện bằng cách gửi tin nhắn bên dưới.
+                    </div>
+                </div>
+                
+                <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                    <div class="message-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div>
+                        <span>Lumir đang trả lời</span>
+                        <div class="typing-dots">
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                            <div class="typing-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderMessages(messages) {
+            const container = document.getElementById('messagesContainer');
+            const emptyState = document.getElementById('emptyState');
+            const typingIndicator = document.getElementById('typingIndicator');
+            
+            // Clear existing messages but keep empty state and typing indicator
+            const existingMessages = container.querySelectorAll('.message');
+            existingMessages.forEach(msg => msg.remove());
+            
+            if (messages.length === 0) {
+                emptyState.style.display = 'flex';
+            } else {
+                emptyState.style.display = 'none';
+                
+                messages.forEach(message => {
+                    addMessageToUI(message.role, message.content, message.timestamp, false);
+                });
+            }
+            
+            scrollToBottom();
+        }
+
+        function addMessageToUI(role, content, timestamp, animate = true) {
+            const container = document.getElementById('messagesContainer');
+            const emptyState = document.getElementById('emptyState');
+            const typingIndicator = document.getElementById('typingIndicator');
+            
+            emptyState.style.display = 'none';
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${role}-message`;
+            if (animate) messageDiv.style.opacity = '0';
+            
+            const time = timestamp ? new Date(timestamp).toLocaleTimeString('vi-VN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            }) : new Date().toLocaleTimeString('vi-VN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            const avatar = role === 'user' ? settings.userName.charAt(0).toUpperCase() : '<i class="fas fa-robot"></i>';
+            const author = role === 'user' ? settings.userName : 'Lumir AI';
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar">${avatar}</div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <div class="message-author">${author}</div>
+                        <div class="message-time">${time}</div>
+                    </div>
+                    <div class="message-text" id="message-${Date.now()}">${role === 'ai' ? marked.parse(content) : content}</div>
+                    ${role === 'ai' ? `
+                        <div class="message-actions">
+                            <button class="message-action-btn" onclick="copyMessage(this)">
+                                <i class="fas fa-copy"></i> Sao chép
+                            </button>
+                            <button class="message-action-btn" onclick="regenerateResponse()">
+                                <i class="fas fa-redo"></i> Tạo lại
+                            </button>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            
+            container.insertBefore(messageDiv, typingIndicator);
+            
+            if (animate) {
+                setTimeout(() => {
+                    messageDiv.style.opacity = '1';
+                    messageDiv.style.transition = 'opacity 0.3s ease';
+                }, 10);
+            }
+            
+            // Highlight code blocks
+            if (role === 'ai') {
+                Prism.highlightAllUnder(messageDiv);
+            }
+            
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('messagesContainer');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // Input handling
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 200) + 'px';
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // Message sending and streaming
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (!message || isStreaming) return;
+            
+            // Add user message
+            addMessageToUI('user', message, new Date().toISOString());
+            
+            // Save user message to conversation
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (conversation) {
+                conversation.messages.push({
+                    role: 'user',
+                    content: message,
+                    timestamp: new Date().toISOString()
+                });
+                
+                // Update conversation title if it's the first message
+                if (conversation.messages.length === 1) {
+                    conversation.title = message.length > 50 ? message.substring(0, 50) + '...' : message;
+                    renderConversations();
+                    document.getElementById('chatTitle').textContent = conversation.title;
+                }
+                
+                saveConversations();
+            }
+            
+            // Clear input
+            input.value = '';
+            autoResize(input);
+            
+            // Start streaming
+            await streamResponse(message);
+        }
+
+        async function streamResponse(userMessage) {
+            isStreaming = true;
+            updateSendButton(true);
+            showTypingIndicator();
+            
+            const requestData = {
+                user_question: userMessage,
+                account_number: settings.accountNumber,
+                language: settings.language,
+                name: settings.userName,
+                birthday: settings.birthday,
+                user_id: 'user_' + Date.now(),
+                memory_session_id: currentSessionId
+            };
+            
+            let aiMessageContent = '';
+            let aiMessageElement = null;
+            
+            try {
+                const response = await fetch(`${API_BASE}/agent/call/stream`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestData)
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                
+                                if (data.type === 'metadata') {
+                                    currentSessionId = data.data.session_id;
+                                    
+                                    // Update conversation with session ID
+                                    const conversation = conversations.find(c => c.id === currentConversationId);
+                                    if (conversation) {
+                                        conversation.sessionId = currentSessionId;
+                                        saveConversations();
+                                    }
+                                    
+                                } else if (data.type === 'content') {
+                                    if (!aiMessageElement) {
+                                        hideTypingIndicator();
+                                        aiMessageElement = createStreamingMessage();
+                                    }
+                                    
+                                    aiMessageContent += data.content;
+                                    updateStreamingMessage(aiMessageElement, aiMessageContent);
+                                    
+                                } else if (data.type === 'done') {
+                                    // Save AI message to conversation
+                                    const conversation = conversations.find(c => c.id === currentConversationId);
+                                    if (conversation) {
+                                        conversation.messages.push({
+                                            role: 'ai',
+                                            content: aiMessageContent,
+                                            timestamp: new Date().toISOString()
+                                        });
+                                        saveConversations();
+                                    }
+                                    
+                                } else if (data.type === 'error') {
+                                    throw new Error(data.content || 'Unknown error');
+                                }
+                                
+                            } catch (e) {
+                                console.error('JSON parse error:', e);
+                            }
+                        }
+                    }
+                }
+                
+            } catch (error) {
+                console.error('Streaming error:', error);
+                hideTypingIndicator();
+                showNotification('Lỗi kết nối: ' + error.message, 'error');
+            } finally {
+                isStreaming = false;
+                updateSendButton(false);
+                hideTypingIndicator();
+            }
+        }
+
+        function createStreamingMessage() {
+            const container = document.getElementById('messagesContainer');
+            const typingIndicator = document.getElementById('typingIndicator');
+            
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai-message';
+            
+            const time = new Date().toLocaleTimeString('vi-VN', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-avatar"><i class="fas fa-robot"></i></div>
+                <div class="message-content">
+                    <div class="message-header">
+                        <div class="message-author">Lumir AI</div>
+                        <div class="message-time">${time}</div>
+                    </div>
+                    <div class="message-text" id="streaming-message"></div>
+                    <div class="message-actions">
+                        <button class="message-action-btn" onclick="copyMessage(this)">
+                            <i class="fas fa-copy"></i> Sao chép
+                        </button>
+                        <button class="message-action-btn" onclick="regenerateResponse()">
+                            <i class="fas fa-redo"></i> Tạo lại
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            container.insertBefore(messageDiv, typingIndicator);
+            scrollToBottom();
+            
+            return messageDiv;
+        }
+
+        function updateStreamingMessage(messageElement, content) {
+            const textElement = messageElement.querySelector('#streaming-message');
+            textElement.innerHTML = marked.parse(content);
+            Prism.highlightAllUnder(textElement);
+            scrollToBottom();
+        }
+
+        function showTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'flex';
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            document.getElementById('typingIndicator').style.display = 'none';
+        }
+
+        function updateSendButton(streaming) {
+            const sendBtn = document.getElementById('sendBtn');
+            const sendIcon = document.getElementById('sendIcon');
+            
+            if (streaming) {
+                sendBtn.disabled = true;
+                sendBtn.className = 'send-btn stop-btn';
+                sendIcon.className = 'fas fa-stop';
+                sendBtn.onclick = stopGeneration;
+            } else {
+                sendBtn.disabled = false;
+                sendBtn.className = 'send-btn';
+                sendIcon.className = 'fas fa-paper-plane';
+                sendBtn.onclick = sendMessage;
+            }
+        }
+
+        function stopGeneration() {
+            // In a real implementation, you would cancel the fetch request
+            isStreaming = false;
+            updateSendButton(false);
+            hideTypingIndicator();
+            showNotification('Đã dừng tạo phản hồi', 'warning');
+        }
+
+        // Message actions
+        function copyMessage(button) {
+            const messageText = button.closest('.message-content').querySelector('.message-text');
+            const text = messageText.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('Đã sao chép tin nhắn!', 'success');
+            }).catch(() => {
+                showNotification('Không thể sao chép tin nhắn', 'error');
+            });
+        }
+
+        function regenerateResponse() {
+            if (isStreaming) return;
+            
+            const conversation = conversations.find(c => c.id === currentConversationId);
+            if (conversation && conversation.messages.length >= 2) {
+                // Remove last AI message
+                conversation.messages.pop();
+                saveConversations();
+                
+                // Get last user message
+                const lastUserMessage = conversation.messages[conversation.messages.length - 1];
+                if (lastUserMessage && lastUserMessage.role === 'user') {
+                    // Re-render messages
+                    renderMessages(conversation.messages);
+                    
+                    // Regenerate response
+                    streamResponse(lastUserMessage.content);
+                }
+            }
+        }
+
+        // Notifications
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 12px 20px;
+                border-radius: 8px;
+                color: white;
+                font-weight: 500;
+                z-index: 10000;
+                animation: slideIn 0.3s ease;
+                max-width: 300px;
+            `;
+            
+            // Set background color based on type
+            const colors = {
+                success: '#10b981',
+                error: '#ef4444',
+                warning: '#f59e0b',
+                info: '#3b82f6'
+            };
+            
+            notification.style.background = colors[type] || colors.info;
+            notification.textContent = message;
+            
+            // Add to DOM
+            document.body.appendChild(notification);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Add CSS animations for notifications
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { transform: translateX(100%); opacity: 0; }
+                to { transform: translateX(0); opacity: 1; }
+            }
+            
+            @keyframes slideOut {
+                from { transform: translateX(0); opacity: 1; }
+                to { transform: translateX(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Initialize theme on load
+        loadTheme();
+    </script>
+</body>
+</html>

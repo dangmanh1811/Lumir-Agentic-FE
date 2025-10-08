@@ -42,7 +42,7 @@ def tool_execution_prompt(tool_name: str, parameters: dict, context: str) -> str
     )
 
 
-def response_generation_prompt(user_question: str, conversation_history: str, tool_results: list, reasoning: str, language: str = "english") -> str:
+def response_generation_prompt(user_question: str, conversation_history: str, tool_results: list, reasoning: str, language: str = "english", user_profile: dict = None) -> str:
     """Prompt for final response generation"""
     return render_prompt(
         "response_generation",
@@ -50,5 +50,6 @@ def response_generation_prompt(user_question: str, conversation_history: str, to
         conversation_history=conversation_history,
         tool_results=tool_results,
         reasoning=reasoning,
-        language=language
+        language=language,
+        user_profile=user_profile
     )

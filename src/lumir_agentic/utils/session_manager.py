@@ -143,11 +143,18 @@ class SessionManager:
             return ""
         
         formatted = "=== LỊCH SỬ HỘI THOẠI GẦN ĐÂY ===\n"
+        formatted += "Thứ tự: từ cũ nhất đến mới nhất\n"
+        
         for i, conv in enumerate(recent_conversations, 1):
-            formatted += f"\n[{i}] Người dùng: {conv.user_question}\n"
-            formatted += f"    Lumir: {conv.agent_response[:200]}{'...' if len(conv.agent_response) > 200 else ''}\n"
-            if conv.tools_used:
-                formatted += f"    Tools sử dụng: {', '.join(conv.tools_used)}\n"
+            formatted += f"\n[{i}] Người dùng: {conv.user_message}\n"
+            formatted += f"    Lumir: {conv.assistant_response[:200]}{'...' if len(conv.assistant_response) > 200 else ''}\n"
+            if hasattr(conv, 'metadata') and conv.metadata and conv.metadata.get('tools_used'):
+                formatted += f"    Tools sử dụng: {', '.join(conv.metadata['tools_used'])}\n"
+        
+        # Thêm thông tin về tin nhắn mới nhất
+        if recent_conversations:
+            latest_msg = recent_conversations[-1].user_message
+            formatted += f"\n>>> TIN NHẮN MỚI NHẤT: {latest_msg}\n"
         
         formatted += "\n=== KẾT THÚC LỊCH SỬ ===\n"
         return formatted
@@ -155,13 +162,13 @@ class SessionManager:
     def get_last_question(self) -> Optional[str]:
         """Get the last user question"""
         if self.conversation_history:
-            return self.conversation_history[-1].user_question
+            return self.conversation_history[-1].user_message
         return None
     
     def get_last_response(self) -> Optional[str]:
         """Get the last agent response"""
         if self.conversation_history:
-            return self.conversation_history[-1].agent_response
+            return self.conversation_history[-1].assistant_response
         return None
     
     def search_conversations(self, keyword: str, limit: int = 3) -> List[ConversationTurn]:
