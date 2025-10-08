@@ -1,0 +1,125 @@
+╔═══════════════════════════════════════════════════════════════╗
+║                  LUMIR FRONTEND - QUICK START                 ║
+╚═══════════════════════════════════════════════════════════════╝
+
+┌───────────────────────────────────────────────────────────────┐
+│  📁 THƯ MỤC                                                   │
+│  /home/dangmanh/workspace/pythera/lumir_agentic/front_end     │
+└───────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────┐
+│  🚀 START NGAY (3 BƯỚC)                                       │
+└───────────────────────────────────────────────────────────────┘
+
+1️⃣  START BACKEND (Terminal 1)
+   cd /home/dangmanh/workspace/pythera/lumir_agentic
+   python -m uvicorn src.lumir_agentic.api.v1:app --host 0.0.0.0 --port 8009 --reload
+
+2️⃣  START FRONTEND (Terminal 2)
+   cd /home/dangmanh/workspace/pythera/lumir_agentic/front_end
+   ./start.sh
+   
+   Hoặc:
+   python3 serve.py
+   
+   Hoặc:
+   node server.js
+
+3️⃣  MỞ BROWSER
+   http://localhost:3000
+
+┌───────────────────────────────────────────────────────────────┐
+│  ✅ FEATURES                                                  │
+└───────────────────────────────────────────────────────────────┘
+
+✅ Tách biệt hoàn toàn Frontend & Backend
+✅ 2 Modes: Agent Mode | Chat Mode
+✅ Streaming support real-time
+✅ Session management
+✅ Modern dark theme UI
+✅ Font chữ Fira Sans
+✅ Responsive design
+
+┌───────────────────────────────────────────────────────────────┐
+│  🔧 CẤU HÌNH API URL                                          │
+└───────────────────────────────────────────────────────────────┘
+
+File: config.js (dòng 8-11)
+
+Development:  http://localhost:8009
+Production:   Thay đổi trong config.js
+
+┌───────────────────────────────────────────────────────────────┐
+│  📚 FILES CREATED                                             │
+└───────────────────────────────────────────────────────────────┘
+
+index.html      → Main HTML với 2 mode buttons
+style.css       → CSS với Fira Sans font
+app.js          → JavaScript logic + streaming
+config.js       → API configuration
+serve.py        → Python server
+server.js       → Node.js server
+start.sh        → Quick start script
+package.json    → NPM config
+README.md       → Full documentation
+SETUP.md        → Setup guide
+.gitignore      → Git ignore rules
+
+┌───────────────────────────────────────────────────────────────┐
+│  🎯 AGENT MODE vs CHAT MODE                                   │
+└───────────────────────────────────────────────────────────────┘
+
+🧠 AGENT MODE
+   → Call API: /api/v1/agent/call/stream
+   → Sử dụng tools & data sources
+   → Streaming response
+   → Hiển thị tools used
+
+💬 CHAT MODE
+   → Simple chat
+   → Fast response
+   → No tools
+
+┌───────────────────────────────────────────────────────────────┐
+│  🐛 TROUBLESHOOTING                                           │
+└───────────────────────────────────────────────────────────────┘
+
+❌ Không kết nối được API?
+   → Check backend có chạy không: curl http://localhost:8009/api/v1/health
+   → Check API URL trong config.js
+
+❌ Port đã được sử dụng?
+   → lsof -i :3000
+   → kill -9 <PID>
+   → Hoặc đổi port trong .env
+
+❌ Streaming không hoạt động?
+   → Check browser console (F12)
+   → Verify endpoint /api/v1/agent/call/stream
+
+┌───────────────────────────────────────────────────────────────┐
+│  📖 DOCUMENTATION                                             │
+└───────────────────────────────────────────────────────────────┘
+
+README.md    → Full documentation
+SETUP.md     → Setup guide & feature list
+package.json → NPM scripts
+
+┌───────────────────────────────────────────────────────────────┐
+│  ✅ YÊU CẦU ĐÃ HOÀN THÀNH                                     │
+└───────────────────────────────────────────────────────────────┘
+
+✅ FE và BE tách riêng, host riêng
+✅ API URL trong env/config
+✅ BE stream → FE stream
+✅ BE không liên quan FE
+✅ UI giống design reference
+✅ Font chữ Fira Sans
+✅ 2 buttons: agent_mode | chat_mode
+✅ agent_mode call API agent
+✅ Code trong /front_end
+
+╔═══════════════════════════════════════════════════════════════╗
+║                🎉 READY TO USE! 🎉                            ║
+╚═══════════════════════════════════════════════════════════════╝
+

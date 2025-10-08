@@ -8,6 +8,7 @@ from typing import List, Optional, Dict, Any
 from dataclasses import asdict
 
 from .connection import db
+import warnings
 from ..utils.logger import logger
 from ..utils.session_manager import ConversationTurn
 
@@ -17,6 +18,8 @@ class DatabaseManager:
     
     def __init__(self):
         self.db = db
+        if self.db is None:
+            warnings.warn("Database is not available. DatabaseManager will have limited functionality.")
     
     def create_session_id(self, user_id: str) -> str:
         """

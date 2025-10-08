@@ -196,4 +196,10 @@ class DatabaseConnection:
 import psycopg2.extras
 
 # Global database connection instance
-db = DatabaseConnection()
+# Initialize database connection (may fail if DB not available)
+try:
+    db = DatabaseConnection()
+except Exception as e:
+    import warnings
+    warnings.warn(f"Database connection failed: {e}. Running without database support.")
+    db = None

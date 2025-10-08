@@ -1,0 +1,13 @@
+1. FE và BE tách riêng ra, host API riêng cho từng cái
+2. FE
+	- Để biến API bên BE vào env
+	- BE stream thì FE cũng stream theo (API đặt trong biến .env)
+	- BE k đc liên quan tới FE (tức là BE phải là 1 folder riêng)
+	- FE phải giống như ảnh đã được gửi /home/dangmanh/workspace/pythera/lumir_agentic/assets/lumir_img.png
+		+ font chữ phải giống
+	- FE phải có 2 buttons (agent_mode | chat_mode)
+		+ agent_mode sẽ call api của agent_mode
+		/home/dangmanh/workspace/pythera/lumir_agentic/src/lumir_agentic/api
+
+
+	Hãy code ở đây /home/dangmanh/workspace/pythera/lumir_agentic/front_end

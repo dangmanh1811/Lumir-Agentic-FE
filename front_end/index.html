@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumir AI</title>
+    <!-- Segoe Print is a system font, no need for Google Fonts -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Welcome Screen (First Time User) -->
+    <div class="welcome-modal" id="welcomeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <i class="fas fa-robot"></i>
+                <h2>Chào mừng đến với Lumir AI</h2>
+                <p>Vui lòng nhập thông tin để bắt đầu</p>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="userName">Họ và tên</label>
+                    <input type="text" id="userName" placeholder="Nhập họ và tên của bạn">
+                </div>
+                
+                <div class="form-group">
+                    <label for="userBirthday">Ngày sinh</label>
+                    <input type="date" id="userBirthday">
+                </div>
+                
+                <div class="form-group">
+                    <label for="userAccount">Số tài khoản</label>
+                    <input type="text" id="userAccount" placeholder="Nhập số tài khoản">
+                </div>
+                
+                <button class="btn-primary" onclick="startChat()">
+                    Bắt đầu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div class="app-container" id="appContainer" style="display: none;">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search" id="sidebarSearch">
+                </div>
+            </div>
+
+            <!-- Favorites Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span>Favorites</span>
+                    <button class="icon-btn-small">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                <div class="favorites-list" id="favoritesList">
+                    <!-- Favorites will be added dynamically -->
+                </div>
+            </div>
+
+            <!-- Recents Section -->
+            <div class="sidebar-section">
+                <div class="section-header">
+                    <span>Recents</span>
+                    <button class="icon-btn-small">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </button>
+                </div>
+                <div class="recents-list" id="recentsList">
+                    <!-- Recent conversations will be added dynamically -->
+                </div>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="sidebar-footer">
+                <button class="sidebar-btn" onclick="createNewConversation()">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>New Chat</span>
+                </button>
+                <button class="sidebar-btn">
+                    <i class="fas fa-robot"></i>
+                    <span>Assistants</span>
+                </button>
+                <button class="sidebar-btn">
+                    <i class="fas fa-th-large"></i>
+                    <span>Hub</span>
+                </button>
+                <button class="sidebar-btn" onclick="openSettings()">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Top Bar with User Info -->
+            <div class="top-bar">
+                <div class="user-badge">
+                    <i class="fas fa-user-circle"></i>
+                    <span id="userNameDisplay">Jan</span>
+                </div>
+                <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+
+            <!-- Messages Area -->
+            <div class="messages-area" id="messagesArea">
+                <!-- Empty State -->
+                <div class="empty-state" id="emptyState">
+                    <h1>Hi, how are you?</h1>
+                    <p>How can I help you today?</p>
+                </div>
+                
+                <!-- Messages Container -->
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Messages will be added here -->
+                </div>
+                
+                <!-- Typing Indicator -->
+                <div class="typing-indicator hidden" id="typingIndicator">
+                    <div class="typing-avatar">
+                        <i class="fas fa-sparkles"></i>
+                    </div>
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area (Centered) -->
+            <div class="input-area">
+                <!-- Mode Toggle (Above Input) -->
+                <div class="mode-toggle-center">
+                    <button class="mode-btn active" id="agentModeBtn" onclick="switchMode('agent')" title="Agent Mode - AI sử dụng tools">
+                        <i class="fas fa-brain"></i>
+                        <span>Agent</span>
+                    </button>
+                    <button class="mode-btn" id="chatModeBtn" onclick="switchMode('chat')" title="Chat Mode - Chat đơn giản">
+                        <i class="fas fa-comments"></i>
+                        <span>Chat</span>
+                    </button>
+                </div>
+                
+                <div class="input-container">
+                    <textarea 
+                        id="messageInput" 
+                        placeholder="Ask me anything..."
+                        rows="1"
+                        onkeydown="handleKeyDown(event)"
+                        oninput="autoResize(this)"
+                    ></textarea>
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <!-- Model Selector (Below Input) -->
+                <div class="model-selector">
+                    <button class="model-btn" onclick="toggleModelMenu()">
+                        <i class="fas fa-brain"></i>
+                        <span id="currentModel">Menlo-Jan-nano-12...</span>
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="notification-toast hidden" id="notificationToast">
+        <i class="fas fa-info-circle"></i>
+        <span id="notificationText"></span>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="settings-modal hidden" id="settingsModal">
+        <div class="modal-overlay" onclick="closeSettings()"></div>
+        <div class="modal-panel">
+            <div class="modal-panel-header">
+                <h3>Settings</h3>
+                <button class="close-btn" onclick="closeSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-panel-body">
+                <div class="setting-item">
+                    <label>User Info</label>
+                    <p id="settingsUserInfo"></p>
+                </div>
+                <div class="setting-item">
+                    <label>Session ID</label>
+                    <p id="settingsSessionId"></p>
+                </div>
+                <button class="btn-danger" onclick="resetApp()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Đăng xuất
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

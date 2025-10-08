@@ -1,0 +1,28 @@
+{
+  "name": "lumir-frontend",
+  "version": "1.0.0",
+  "description": "Lumir AI Frontend - Chat interface with Agent and Chat modes",
+  "main": "index.html",
+  "scripts": {
+    "start": "python3 serve.py",
+    "serve": "http-server -p 3000 --cors",
+    "serve:node": "node server.js"
+  },
+  "keywords": [
+    "lumir",
+    "ai",
+    "chat",
+    "agent",
+    "frontend"
+  ],
+  "author": "Pythera Team",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pythera/lumir_agentic.git"
+  }
+}
+
